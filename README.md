@@ -1,180 +1,156 @@
-# SehatRoute — Healthcare Access, Before the Journey
+# SehatRoute — Healthcare Access, Before the Journey (MERN Stack)
 
-> **Hackathon MVP**: AI-assisted healthcare availability discovery and journey coordination platform.
-> **Core Principle**: Reduce avoidable patient travel by verifying availability freshness, source trust, and confirmation before departure.
-> **Integrity Disclosure**: All facilities, contact numbers, and reports in this demonstration are **SIMULATED DEMO DATA**.
+> **Complete MERN Implementation**: AI-assisted healthcare availability discovery and journey coordination platform.
+> **Stack**: **M**ongoDB (Mongoose) + **E**xpress.js + **R**eact 18 + **N**ode.js (TypeScript).
+> **Demo Integrity Disclosure**: All healthcare facility records, doctor attendance rosters, and reports in this project are **SIMULATED DEMO DATA**.
 
 ---
 
-## 1. Architecture Summary
-
-SehatRoute is built on an AWS Serverless architecture designed for rapid scaling, minimal idle costs, and strict separation between deterministic business logic and generative AI explanation:
+## 1. MERN Architecture Overview
 
 ```text
-Browser (React + Vite + TypeScript + Tailwind CSS)
+Browser Client: React 18 + Vite + TypeScript + Tailwind CSS
   │
-  ├── Local Development (Vite @ localhost:5173) / AWS Amplify Hosting (HTTPS)
+  ├── Port: http://localhost:5173
+  ├── Bilingual UI (English & हिन्दी)
+  ├── 3 Interactive Role Workspaces (Patient, Healthcare Provider, Administrator)
+  │
+  ▼ HTTP REST API (CORS enabled)
+Backend Server: Node.js + Express.js (TypeScript / ES Modules)
+  │
+  ├── Port: http://localhost:8000
+  ├── Route Modules:
+  │     /health                       (Health check & MongoDB status)
+  │     /api/v1/services              (Healthcare catalog: diagnostics, OPD, medicines)
+  │     /api/v1/search                (Deterministic scoring & alternative ranking)
+  │     /api/v1/search/explain        (AWS Bedrock / Nova Lite structured explanation)
+  │     /api/v1/provider/facility     (Assigned provider workspace & service roster)
+  │     /api/v1/provider/reports      (Availability updates with live search sync)
+  │     /api/v1/journeys              (Pre-travel patient checklists)
+  │     /api/v1/referrals             (Synthetic referral relays)
+  │     /api/v1/admin/overview        (Data quality KPIs, stale moderation & search gaps)
+  │
+  ├── Services:
+  │     confidence.ts                 (Pure 4-factor deterministic scoring algorithm)
+  │     ranking.ts                    (Haversine distance & rank formula)
+  │     bedrock.ts                    (AWS Bedrock Nova Lite with transparent fallback)
   │
   ▼
-API Gateway HTTP API (CORS-enabled /api/v1)
+Database: MongoDB (Mongoose ODM)
   │
-  ▼
-FastAPI Lambda Runtime (Mangum)
-  ├── Auth & Roles (Cognito JWT + Demo Header Emulation)
-  ├── Pure Confidence Engine (Deterministic 4-Factor Weighted Algorithm)
-  ├── Ranking Service (Confidence + Service Match + Distance Scoring)
-  ├── Provider Workspace Service (Assigned Facility Report Moderation)
-  ├── Journey Planner & Referral Relay Service
-  ├── Admin Analytics Engine (Search Gaps & Moderation)
-  │
-  ├──► DynamoDB On-Demand Tables:
-  │      FacilitiesTable
-  │      ServicesTable
-  │      AvailabilityReportsTable
-  │      JourneyPlansTable
-  │      ReferralRelaysTable
-  │      SearchEventsTable
-  │
-  └──► Amazon Bedrock Runtime (Nova Lite `apac.amazon.nova-lite-v1:0` with deterministic fallback)
+  ├── Connection: mongodb://127.0.0.1:27017/sehatroute
+  └── Collections:
+        facilities                    (14 simulated facilities across 6 Indian states)
+        services                      (12 diagnostic, specialist & medicine services)
+        availabilityreports           (Historical & live reports with intentional edge cases)
+        journeyplans                  (Patient pre-travel checklists)
+        referralrelays                (Synthetic facility handoffs)
+        searchevents                  (Unmet demand analytics)
 ```
 
 ---
 
-## 2. Confidence Scoring Formula
+## 2. Confidence Scoring & Ranking Algorithm
 
-The confidence score is an **evidence-quality indicator**, not a medical recommendation:
+The confidence score is an **evidence-quality indicator**, not clinical advice:
 $$\text{Score} = \text{round}(0.35 \times \text{Freshness} + 0.30 \times \text{SourceTrust} + 0.25 \times \text{Confirmation} + 0.10 \times \text{Completeness})$$
 
-- **Freshness**: $0\text{--}6\text{h} \to 100$; $>6\text{--}24\text{h} \to 85$; $>24\text{--}72\text{h} \to 60$; $>72\text{h}\text{--}7\text{d} \to 30$; $>7\text{d} \to 10$.
-- **Source Trust**: Provider update ($100$); Facility staff ($85$); Partner feed ($80$); Seeded ($65$); User ($35$).
-- **Confirmation**: Explicit Provider Confirmation ($100$); Facility Reported ($65$); User ($35$); Unknown ($0$).
-- **Status Overrides**:
-  - `UNAVAILABLE`: Always labeled unavailable regardless of score.
-  - `UNKNOWN`: Score $0$.
-  - Expired `validUntil`: Marked stale and capped at $\le 20$.
-  - Conflicting reports: Capped at $\le 40$ until reviewed.
+### Factors & Weights
+- **Freshness (35%)**: $0\text{--}6\text{h} \to 100$; $>6\text{--}24\text{h} \to 85$; $>24\text{--}72\text{h} \to 60$; $>72\text{h}\text{--}7\text{d} \to 30$; $>7\text{d} \to 10$.
+- **Source Trust (30%)**: Provider update ($100$); Facility staff ($85$); Partner feed ($80$); Seeded ($65$); User report ($35$).
+- **Confirmation (25%)**: Provider Confirmed ($100$); Facility Reported ($65$); User Submitted ($35$); Unknown ($0$).
+- **Completeness (10%)**: All 4 attributes present ($100$); 3 fields ($70$); 2 fields ($40$); $\le 1$ ($10$).
+
+### Mandatory Overrides & Caps
+- **UNAVAILABLE**: Preserves unavailable status regardless of score.
+- **UNKNOWN**: Score is $0$ with UNKNOWN band.
+- **Expired Window**: Marked stale and capped at $\le 20$.
+- **Conflicting Reports**: Capped at $\le 40$ until reviewed.
+
+### Alternative Ranking Formula
+$$\text{RankScore} = 0.55 \times \text{ConfidenceScore} + 0.25 \times \text{ServiceMatch} + 0.20 \times \text{DistanceScore}$$
 
 ---
 
-## 3. Quickstart: Local Run Commands (Windows PowerShell)
+## 3. Quickstart: Run Commands (Windows PowerShell)
 
 ### Prerequisites
-- Node.js 20+ / npm 10+
-- Python 3.11+ (Python 3.14 verified)
+- Node.js 20+ & npm 10+
+- MongoDB running on `mongodb://127.0.0.1:27017` (already running on this workstation)
 
-### 1. Start the Backend API Server
+### Step 1: Start Backend (Express + MongoDB)
 ```powershell
-# Open terminal 1:
 cd e:\SehatRoute.project\backend
-python -m pip install -r requirements.txt
-python -m uvicorn app.main:app --reload --port 8000
+npm install
+npm run dev
 ```
-- API Base URL: `http://localhost:8000`
-- Interactive Swagger Docs: `http://localhost:8000/docs`
+- API Endpoint: `http://localhost:8000`
 - Health Check: `http://localhost:8000/health`
+*(The backend automatically seeds MongoDB on first start)*
 
-### 2. Start the Frontend Client
+### Step 2: Start Frontend (React + Vite)
 ```powershell
-# Open terminal 2:
 cd e:\SehatRoute.project\frontend
 npm install
 npm run dev
 ```
-- Frontend Web App: `http://localhost:5173`
+- Web Application: `http://localhost:5173`
 
 ---
 
 ## 4. Automated Tests
 
-Run backend unit and integration test suite:
+Run backend unit and integration test suite with Vitest:
 ```powershell
 cd e:\SehatRoute.project\backend
-python -m pytest -v
+npm run test
 ```
 
-**Results (15/15 passed):**
-- `test_health_endpoint` (HTTP 200 health check)
-- `test_list_services` (Catalog validation)
-- `test_search_ultrasound_lucknow` (Ranked multi-facility comparison)
-- `test_explain_search_results` (Bedrock / Deterministic explanation fallback)
-- `test_provider_flow_and_patient_search_reflection` (Provider updates immediately reflect in patient search)
-- `test_role_authorization_admin` (Admin role gate, 403 on patient access)
-- `test_journey_planner_flow` (Checklist creation and retrieval)
-- `test_fresh_provider_confirmed_high_score` (100 score verification)
-- `test_freshness_decay_over_time` (Freshness score decay step-curve)
-- `test_expired_report_capped_at_20` (Stale report score capping)
-- `test_conflicting_report_capped_at_40` (Conflicting report capping)
-- `test_unknown_or_missing_report_scores_zero` (Zero score on unknown report)
-- `test_haversine_distance` (Great circle distance calculation)
-- `test_distance_scoring_interpolation` (Distance penalty decay)
-- `test_rank_score_weighting` (55% confidence, 25% match, 20% distance)
+**Results (15/15 passed across 3 test suites):**
+- `ranking.test.ts` (3 tests passed)
+  - Haversine great-circle distance calculation
+  - Linear distance decay interpolation
+  - Rank score formula weighting
+- `confidence.test.ts` (5 tests passed)
+  - 100/100 score for fresh provider-confirmed report
+  - Step-curve freshness decay over time
+  - Stale validUntil expiration cap at $\le 20$
+  - Conflicting reports cap at $\le 40$
+  - Missing or unknown report scores 0
+- `api.test.ts` (7 tests passed against MongoDB)
+  - `GET /health` returns HTTP 200 and simulated dataMode
+  - `GET /api/v1/services` returns full catalog
+  - `GET /api/v1/search` returns ranked ultrasound facilities in Lucknow
+  - `POST /api/v1/search/explain` generates structured explanation
+  - `POST /api/v1/provider/reports` saves update, and patient search reflects change immediately
+  - Role authorization: patient gets 403 on admin routes; admin gets 200
+  - `POST /api/v1/journeys` creates pre-travel checklist
 
-Frontend production build check:
+Verify frontend production build:
 ```powershell
 cd e:\SehatRoute.project\frontend
 npm run build
 ```
-- Built with TypeScript & Vite into `dist/` with zero errors.
+- Output: Vite bundle compiled cleanly into `dist/` with zero TypeScript errors.
 
 ---
 
-## 5. AWS Cloud Deployment Runbook
-
-### Deploying Backend with AWS SAM
-```powershell
-# 1. Authenticate with AWS (IAM Identity Center or Profile)
-aws sso login --profile sehatroute
-
-# 2. Build SAM Application
-cd e:\SehatRoute.project\infra
-sam build --template template.yaml
-
-# 3. Guided Deployment
-sam deploy --guided --profile sehatroute --region ap-south-1
-```
-
-### Deploying Frontend with AWS Amplify
-1. Push repository to private GitHub repo: `git remote add origin <repo_url> && git push -u origin main`.
-2. Connect repository in AWS Amplify Console.
-3. Set build configuration:
-   - Base directory: `frontend`
-   - Build command: `npm ci && npm run build`
-   - Output directory: `frontend/dist`
-4. Set Environment Variables in Amplify:
-   - `VITE_API_BASE_URL`: `<SAM_HttpApi_Url>/api/v1`
-   - `VITE_AWS_REGION`: `ap-south-1`
-   - `VITE_COGNITO_USER_POOL_ID`: `<UserPoolId>`
-   - `VITE_COGNITO_CLIENT_ID`: `<UserPoolClientId>`
-
----
-
-## 6. Human Approval Gates
-In accordance with the Security Playbook, the following actions require explicit user/account owner authorization:
-1. **AWS CLI / SAM CLI elevation**: Accepting administrator UAC prompts for global tools.
-2. **AWS SSO Sign-In**: MFA / browser login at corporate or personal AWS portal.
-3. **Billable Cloud Creation**: Approving CloudFormation changeset during `sam deploy`.
-4. **Bedrock Model Access**: Agreeing to model terms for Amazon Nova Lite in AWS Console.
-
----
-
-## 7. 3-Minute Hackathon Demo Walkthrough Script
+## 5. 3-Minute Hackathon Demo Script
 
 1. **Patient Discovery (1 min)**:
    - Open `http://localhost:5173`.
-   - Point out the persistent "Simulated Demo Data" banner.
+   - Point out the persistent amber **"Demo Mode — Simulated Data"** disclosure.
    - Search for **"Ultrasound"** in **"Lucknow, Uttar Pradesh"**.
-   - Show how **Awadh District Hub** ranks #1 ($95/100$) because it has a fresh provider-confirmed report.
-   - Hover over the Confidence Score badge to demonstrate the 4-factor breakdown (Freshness, Source Trust, Confirmation, Completeness).
-   - Point to the **Bedrock Explanation Card**, highlighting how Nova Lite summarizes evidence transparently with a call-to-confirm disclaimer.
+   - Show how **Awadh District Diagnostic Hub** ranks #1 ($95/100$) because it has a recent provider-confirmed report.
+   - Hover over the **Confidence Score** badge to show the evidence breakdown (Freshness, Source Trust, Confirmation, Completeness).
+   - Point to the **Bedrock Explanation Card** explaining why the options are ranked in this order with a call-to-confirm disclaimer.
 2. **Provider Update Reflection (1 min)**:
    - Switch role to **"Provider"** in the top navigation.
-   - The assigned facility "Awadh District Diagnostic Hub" opens.
    - Click **"Update Service Availability"** on Ultrasound.
    - Change status to **"LIMITED"** and note *"Only 2 emergency scan slots open today."*
    - Submit the update.
-   - Switch back to **"Patient"** and run the search again: the card updates immediately to reflect LIMITED status and recomputed score!
+   - Switch back to **"Patient"** and re-run search: the card updates immediately to reflect LIMITED status and the recomputed score.
 3. **Pre-Travel Checklist & Admin Analytics (1 min)**:
-   - Click **"Plan Journey"** on the facility card.
-   - Check off *"Call facility to confirm"* and add personal notes.
-   - Switch to **"Admin"** role: show the KPI counters and the **Unmet Demand (Search Gaps)** signals tracking queries with zero availability.
+   - Click **"Plan Journey"** to view and customize the pre-travel verification checklist.
+   - Switch to **"Admin"** role to show the data quality KPIs and the **Unmet Demand (Search Gaps)** signal tracking queries where no facilities were available.
    - Toggle language to **हिन्दी** to demonstrate bilingual readiness.
