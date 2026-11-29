@@ -1,6 +1,5 @@
 import React, { useState, useEffect } from 'react';
 import { Navbar } from './components/Navbar';
-import { DemoBanner } from './components/DemoBanner';
 import { PatientDiscoveryView } from './views/PatientDiscoveryView';
 import { ProviderWorkspaceView } from './views/ProviderWorkspaceView';
 import { AdminDashboardView } from './views/AdminDashboardView';
@@ -41,9 +40,6 @@ export function App() {
   return (
     <div className="min-h-screen flex flex-col bg-[#F7FAF9] text-[#172B2A] pb-16 md:pb-0">
       
-      {/* Persistent Simulated Demo Disclosure Banner */}
-      <DemoBanner lang={lang} />
-
       {/* Shared Application Shell Header & Mobile Bottom Bar */}
       <Navbar
         lang={lang}
