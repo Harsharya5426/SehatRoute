@@ -13,7 +13,7 @@ import { HeartPulse, CheckCircle2 } from 'lucide-react';
 
 export function App() {
   const [lang, setLang] = useState<Language>(() => {
-    return (localStorage.getItem('sehatroute_lang') as Language) || 'hi'; // Default to Hindi for rural accessibility
+    return (localStorage.getItem('sehatroute_lang') as Language) || 'en';
   });
 
   const [activeRole, setActiveRole] = useState<UserRole>('patient');
