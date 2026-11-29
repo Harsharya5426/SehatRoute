@@ -9,11 +9,11 @@ import { ReferralRelayView } from './views/ReferralRelayView';
 import { fetchServices } from './api';
 import { ServiceItem, UserRole } from './types';
 import { Language, translations } from './i18n';
-import { ShieldCheck, HeartPulse } from 'lucide-react';
+import { HeartPulse, CheckCircle2 } from 'lucide-react';
 
 export function App() {
   const [lang, setLang] = useState<Language>(() => {
-    return (localStorage.getItem('sehatroute_lang') as Language) || 'en';
+    return (localStorage.getItem('sehatroute_lang') as Language) || 'hi'; // Default to Hindi for rural accessibility
   });
 
   const [activeRole, setActiveRole] = useState<UserRole>('patient');
@@ -39,12 +39,12 @@ export function App() {
   const t = translations[lang];
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#F7FAF9] text-[#172B2A]">
+    <div className="min-h-screen flex flex-col bg-[#F7FAF9] text-[#172B2A] pb-16 md:pb-0">
       
       {/* Persistent Simulated Demo Disclosure Banner */}
       <DemoBanner lang={lang} />
 
-      {/* Shared Application Shell Header */}
+      {/* Shared Application Shell Header & Mobile Bottom Bar */}
       <Navbar
         lang={lang}
         onLanguageChange={handleLanguageChange}
@@ -82,16 +82,18 @@ export function App() {
       </main>
 
       {/* Trust & Transparency Footer */}
-      <footer className="bg-white border-t border-slate-200 py-8 mt-12 text-xs text-slate-500">
+      <footer className="bg-white border-t-2 border-slate-200 py-8 mt-12 text-xs text-slate-500">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4">
           <div className="flex items-center gap-2">
-            <HeartPulse className="w-4 h-4 text-teal-700" />
-            <span className="font-bold text-slate-800">SehatRoute Prototype</span>
-            <span>• Hackathon MVP Built on AWS Serverless</span>
+            <HeartPulse className="w-5 h-5 text-teal-800" />
+            <span className="font-extrabold text-slate-900">{t.brandName}</span>
+            <span className="text-teal-800 font-semibold">• {t.brandSubtitle}</span>
           </div>
 
-          <p className="text-center sm:text-right text-[11px] text-slate-400 max-w-xl">
-            Simulated demonstration. Does not provide clinical diagnosis, triage, treatment recommendations or guarantees. All facility names and reports are synthetic.
+          <p className="text-center sm:text-right text-[11px] text-slate-500 max-w-xl leading-relaxed">
+            {lang === 'hi'
+              ? 'यह एक सिम्युलेटेड डेमो प्रोटोटाइप है। यह चिकित्सा निदान, परामर्श या उपचार की गारंटी नहीं देता है। यात्रा से पहले फोन करके पुष्टि करें।'
+              : 'Simulated demonstration prototype. Does not provide clinical diagnosis, triage, treatment recommendations or guarantees. Call before travelling.'}
           </p>
         </div>
       </footer>

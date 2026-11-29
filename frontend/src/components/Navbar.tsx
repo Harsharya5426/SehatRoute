@@ -1,5 +1,5 @@
 import React from 'react';
-import { Activity, Globe, User, ShieldCheck, Stethoscope, Compass } from 'lucide-react';
+import { Activity, Compass, Stethoscope, ShieldCheck, FileText } from 'lucide-react';
 import { translations, Language } from '../i18n';
 import { UserRole } from '../types';
 
@@ -23,149 +23,215 @@ export const Navbar: React.FC<NavbarProps> = ({
   const t = translations[lang];
 
   return (
-    <header className="bg-white border-b border-slate-200 sticky top-0 z-40">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex items-center justify-between h-16">
-          
-          {/* Logo & Motto */}
-          <div className="flex items-center gap-3 cursor-pointer" onClick={() => onTabChange('discovery')}>
-            <div className="w-10 h-10 rounded-xl bg-teal-700 flex items-center justify-center text-white shadow-sm shadow-teal-700/20">
-              <Activity className="w-6 h-6 stroke-[2.5]" />
-            </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <span className="font-extrabold text-xl tracking-tight text-teal-900">{t.brandName}</span>
-                <span className="text-[10px] uppercase font-bold tracking-wider px-1.5 py-0.5 rounded bg-teal-50 text-teal-700 border border-teal-200">
-                  MVP
-                </span>
-              </div>
-              <p className="text-[11px] text-slate-500 font-medium">{t.tagline}</p>
-            </div>
-          </div>
-
-          {/* Navigation Links */}
-          <nav className="hidden md:flex items-center gap-1">
-            <button
-              onClick={() => onTabChange('discovery')}
-              className={`px-3 py-2 rounded-lg text-sm font-semibold transition-colors flex items-center gap-1.5 ${
-                activeTab === 'discovery'
-                  ? 'bg-teal-50 text-teal-800'
-                  : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50'
-              }`}
-            >
-              <Compass className="w-4 h-4" />
-              {t.nav.discovery}
-            </button>
-
-            <button
-              onClick={() => onTabChange('journeys')}
-              className={`px-3 py-2 rounded-lg text-sm font-semibold transition-colors flex items-center gap-1.5 ${
-                activeTab === 'journeys'
-                  ? 'bg-teal-50 text-teal-800'
-                  : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50'
-              }`}
-            >
-              {t.nav.journey}
-            </button>
-
-            <button
-              onClick={() => onTabChange('provider')}
-              className={`px-3 py-2 rounded-lg text-sm font-semibold transition-colors flex items-center gap-1.5 ${
-                activeTab === 'provider'
-                  ? 'bg-teal-50 text-teal-800'
-                  : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50'
-              }`}
-            >
-              <Stethoscope className="w-4 h-4" />
-              {t.nav.provider}
-            </button>
-
-            <button
-              onClick={() => onTabChange('admin')}
-              className={`px-3 py-2 rounded-lg text-sm font-semibold transition-colors flex items-center gap-1.5 ${
-                activeTab === 'admin'
-                  ? 'bg-teal-50 text-teal-800'
-                  : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50'
-              }`}
-            >
-              <ShieldCheck className="w-4 h-4" />
-              {t.nav.admin}
-            </button>
-
-            <button
-              onClick={() => onTabChange('referrals')}
-              className={`px-3 py-2 rounded-lg text-sm font-semibold transition-colors ${
-                activeTab === 'referrals'
-                  ? 'bg-teal-50 text-teal-800'
-                  : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50'
-              }`}
-            >
-              {t.nav.referral}
-            </button>
-          </nav>
-
-          {/* Right Action Bar: Language + Role Switcher */}
-          <div className="flex items-center gap-3">
+    <>
+      {/* Top Header Bar */}
+      <header className="bg-white border-b-2 border-slate-200 sticky top-0 z-40">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="flex items-center justify-between h-16">
             
-            {/* Bilingual Switcher */}
-            <div className="flex items-center border border-slate-200 rounded-lg p-0.5 bg-slate-50">
-              <button
-                onClick={() => onLanguageChange('en')}
-                className={`px-2.5 py-1 text-xs font-bold rounded-md transition-all ${
-                  lang === 'en' ? 'bg-white text-teal-900 shadow-sm' : 'text-slate-500 hover:text-slate-800'
-                }`}
-              >
-                EN
-              </button>
-              <button
-                onClick={() => onLanguageChange('hi')}
-                className={`px-2.5 py-1 text-xs font-bold rounded-md transition-all ${
-                  lang === 'hi' ? 'bg-white text-teal-900 shadow-sm' : 'text-slate-500 hover:text-slate-800'
-                }`}
-              >
-                हिन्दी
-              </button>
+            {/* Brand Logo & Motto */}
+            <div
+              className="flex items-center gap-3 cursor-pointer select-none"
+              onClick={() => onTabChange('discovery')}
+            >
+              <div className="w-10 h-10 rounded-2xl bg-teal-800 flex items-center justify-center text-white shadow-md shadow-teal-800/20">
+                <Activity className="w-6 h-6 stroke-[2.5]" />
+              </div>
+              <div>
+                <div className="flex items-center gap-2">
+                  <span className="font-extrabold text-lg sm:text-xl tracking-tight text-teal-950">
+                    {t.brandName}
+                  </span>
+                  <span className="text-[10px] uppercase font-extrabold tracking-wider px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-900 border border-emerald-300">
+                    MERN
+                  </span>
+                </div>
+                <p className="text-[11px] text-teal-800 font-semibold hidden sm:block">
+                  {t.tagline}
+                </p>
+              </div>
             </div>
 
-            {/* Role Switcher Pill */}
-            <div className="flex items-center gap-1 bg-slate-100 rounded-xl p-1 border border-slate-200/80">
-              <span className="text-[11px] font-semibold text-slate-500 pl-2 pr-1 hidden sm:inline">Role:</span>
+            {/* Desktop Navigation Links */}
+            <nav className="hidden md:flex items-center gap-1">
               <button
-                onClick={() => { onRoleChange('patient'); onTabChange('discovery'); }}
-                className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition-all ${
-                  activeRole === 'patient'
-                    ? 'bg-white text-teal-800 shadow-sm'
-                    : 'text-slate-600 hover:text-slate-900'
+                onClick={() => onTabChange('discovery')}
+                className={`px-3 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 ${
+                  activeTab === 'discovery'
+                    ? 'bg-teal-50 text-teal-900 border border-teal-200'
+                    : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50'
                 }`}
               >
-                Patient
+                <Compass className="w-4 h-4" />
+                <span>{t.nav.discovery}</span>
               </button>
+
               <button
-                onClick={() => { onRoleChange('provider'); onTabChange('provider'); }}
-                className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition-all ${
-                  activeRole === 'provider'
-                    ? 'bg-teal-700 text-white shadow-sm'
-                    : 'text-slate-600 hover:text-slate-900'
+                onClick={() => onTabChange('journeys')}
+                className={`px-3 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 ${
+                  activeTab === 'journeys'
+                    ? 'bg-teal-50 text-teal-900 border border-teal-200'
+                    : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50'
                 }`}
               >
-                Provider
+                <span>{t.nav.journey}</span>
               </button>
+
               <button
-                onClick={() => { onRoleChange('admin'); onTabChange('admin'); }}
-                className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition-all ${
-                  activeRole === 'admin'
-                    ? 'bg-slate-900 text-white shadow-sm'
-                    : 'text-slate-600 hover:text-slate-900'
+                onClick={() => onTabChange('provider')}
+                className={`px-3 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 ${
+                  activeTab === 'provider'
+                    ? 'bg-teal-50 text-teal-900 border border-teal-200'
+                    : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50'
                 }`}
               >
-                Admin
+                <Stethoscope className="w-4 h-4" />
+                <span>{t.nav.provider}</span>
               </button>
+
+              <button
+                onClick={() => onTabChange('admin')}
+                className={`px-3 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 ${
+                  activeTab === 'admin'
+                    ? 'bg-teal-50 text-teal-900 border border-teal-200'
+                    : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50'
+                }`}
+              >
+                <ShieldCheck className="w-4 h-4" />
+                <span>{t.nav.admin}</span>
+              </button>
+
+              <button
+                onClick={() => onTabChange('referrals')}
+                className={`px-3 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 ${
+                  activeTab === 'referrals'
+                    ? 'bg-teal-50 text-teal-900 border border-teal-200'
+                    : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50'
+                }`}
+              >
+                <FileText className="w-4 h-4" />
+                <span>{t.nav.referral}</span>
+              </button>
+            </nav>
+
+            {/* Right Action Bar: Language + Role Switcher */}
+            <div className="flex items-center gap-2.5">
+              
+              {/* Bilingual Switcher */}
+              <div className="flex items-center border-2 border-slate-300 rounded-xl p-0.5 bg-slate-50 shadow-xs">
+                <button
+                  onClick={() => onLanguageChange('en')}
+                  className={`px-2.5 py-1 text-xs font-extrabold rounded-lg transition-all ${
+                    lang === 'en'
+                      ? 'bg-teal-800 text-white shadow-xs'
+                      : 'text-slate-600 hover:text-slate-900'
+                  }`}
+                >
+                  English
+                </button>
+                <button
+                  onClick={() => onLanguageChange('hi')}
+                  className={`px-2.5 py-1 text-xs font-extrabold rounded-lg transition-all ${
+                    lang === 'hi'
+                      ? 'bg-teal-800 text-white shadow-xs'
+                      : 'text-slate-600 hover:text-slate-900'
+                  }`}
+                >
+                  हिन्दी
+                </button>
+              </div>
+
+              {/* Role Switcher Pill */}
+              <div className="flex items-center gap-1 bg-slate-100 rounded-xl p-1 border border-slate-300">
+                <button
+                  onClick={() => {
+                    onRoleChange('patient');
+                    onTabChange('discovery');
+                  }}
+                  className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-all ${
+                    activeRole === 'patient'
+                      ? 'bg-white text-teal-900 shadow-xs'
+                      : 'text-slate-600 hover:text-slate-900'
+                  }`}
+                >
+                  {lang === 'hi' ? 'मरीज (Patient)' : 'Patient'}
+                </button>
+                <button
+                  onClick={() => {
+                    onRoleChange('provider');
+                    onTabChange('provider');
+                  }}
+                  className={`px-2 py-1 rounded-lg text-xs font-bold transition-all ${
+                    activeRole === 'provider'
+                      ? 'bg-teal-800 text-white shadow-xs'
+                      : 'text-slate-600 hover:text-slate-900'
+                  }`}
+                >
+                  {lang === 'hi' ? 'डॉक्टर/स्टाफ' : 'Provider'}
+                </button>
+                <button
+                  onClick={() => {
+                    onRoleChange('admin');
+                    onTabChange('admin');
+                  }}
+                  className={`px-2 py-1 rounded-lg text-xs font-bold transition-all ${
+                    activeRole === 'admin'
+                      ? 'bg-slate-900 text-white shadow-xs'
+                      : 'text-slate-600 hover:text-slate-900'
+                  }`}
+                >
+                  Admin
+                </button>
+              </div>
+
             </div>
 
           </div>
-
         </div>
+      </header>
+
+      {/* Mobile Bottom Navigation Bar (Thumb Friendly for Phones) */}
+      <div className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-white border-t-2 border-slate-200 px-2 py-1.5 flex items-center justify-around shadow-lg">
+        <button
+          onClick={() => onTabChange('discovery')}
+          className={`flex flex-col items-center py-1 px-2 rounded-lg text-[10px] font-bold ${
+            activeTab === 'discovery' ? 'text-teal-800' : 'text-slate-500'
+          }`}
+        >
+          <Compass className="w-5 h-5 mb-0.5" />
+          <span>{lang === 'hi' ? 'खोजें' : 'Search'}</span>
+        </button>
+
+        <button
+          onClick={() => onTabChange('journeys')}
+          className={`flex flex-col items-center py-1 px-2 rounded-lg text-[10px] font-bold ${
+            activeTab === 'journeys' ? 'text-teal-800' : 'text-slate-500'
+          }`}
+        >
+          <Activity className="w-5 h-5 mb-0.5" />
+          <span>{lang === 'hi' ? 'चेकलिस्ट' : 'Checklist'}</span>
+        </button>
+
+        <button
+          onClick={() => onTabChange('provider')}
+          className={`flex flex-col items-center py-1 px-2 rounded-lg text-[10px] font-bold ${
+            activeTab === 'provider' ? 'text-teal-800' : 'text-slate-500'
+          }`}
+        >
+          <Stethoscope className="w-5 h-5 mb-0.5" />
+          <span>{lang === 'hi' ? 'अस्पताल' : 'Hospital'}</span>
+        </button>
+
+        <button
+          onClick={() => onTabChange('admin')}
+          className={`flex flex-col items-center py-1 px-2 rounded-lg text-[10px] font-bold ${
+            activeTab === 'admin' ? 'text-teal-800' : 'text-slate-500'
+          }`}
+        >
+          <ShieldCheck className="w-5 h-5 mb-0.5" />
+          <span>{lang === 'hi' ? 'प्रशासक' : 'Admin'}</span>
+        </button>
       </div>
-    </header>
+    </>
   );
 };
