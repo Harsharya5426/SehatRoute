@@ -1,0 +1,16 @@
+version = 0.1
+
+[default]
+[default.deploy]
+[default.deploy.parameters]
+stack_name = "sehatroute-dev"
+s3_prefix = "sehatroute-dev"
+region = "ap-south-1"
+confirm_changeset = true
+capabilities = "CAPABILITY_IAM"
+parameter_overrides = [
+  "Stage=dev",
+  "BedrockEnabled=false",
+  "BedrockModelId=apac.amazon.nova-lite-v1:0",
+  "AllowedOrigin=*"
+]

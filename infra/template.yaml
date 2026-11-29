@@ -1,0 +1,305 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: >
+  SehatRoute - AI-Assisted Healthcare Availability Discovery & Journey Coordination Platform
+  AWS Serverless Hackathon MVP Template
+
+Parameters:
+  Stage:
+    Type: String
+    Default: dev
+    Description: Deployment stage (dev, test, prod)
+  BedrockModelId:
+    Type: String
+    Default: apac.amazon.nova-lite-v1:0
+    Description: Amazon Bedrock Inference Profile or Model ID
+  BedrockEnabled:
+    Type: String
+    Default: "false"
+    AllowedValues: ["true", "false"]
+    Description: Enable or disable live Amazon Bedrock inference
+  AllowedOrigin:
+    Type: String
+    Default: "*"
+    Description: Allowed CORS origin (e.g. Amplify domain or *)
+
+Globals:
+  Function:
+    Timeout: 29
+    MemorySize: 512
+    Runtime: python3.12
+    Tracing: Active
+    Environment:
+      Variables:
+        ENVIRONMENT: !Ref Stage
+        DATA_MODE: SIMULATED
+        USE_AWS_DYNAMODB: "true"
+        DYNAMODB_TABLE_FACILITIES: !Ref FacilitiesTable
+        DYNAMODB_TABLE_SERVICES: !Ref ServicesTable
+        DYNAMODB_TABLE_REPORTS: !Ref AvailabilityReportsTable
+        DYNAMODB_TABLE_JOURNEYS: !Ref JourneyPlansTable
+        DYNAMODB_TABLE_REFERRALS: !Ref ReferralRelaysTable
+        DYNAMODB_TABLE_EVENTS: !Ref SearchEventsTable
+        COGNITO_USER_POOL_ID: !Ref UserPool
+        COGNITO_CLIENT_ID: !Ref UserPoolClient
+        BEDROCK_MODEL_ID: !Ref BedrockModelId
+        BEDROCK_ENABLED: !Ref BedrockEnabled
+        S3_ATTACHMENT_BUCKET: !Ref ReferralDocsBucket
+        CORS_ORIGINS: !Ref AllowedOrigin
+
+Resources:
+  # ==========================================
+  # API GATEWAY (HTTP API)
+  # ==========================================
+  HttpApi:
+    Type: AWS::Serverless::HttpApi
+    Properties:
+      StageName: !Ref Stage
+      CorsConfiguration:
+        AllowOrigins:
+          - !Ref AllowedOrigin
+        AllowMethods:
+          - GET
+          - POST
+          - PATCH
+          - PUT
+          - DELETE
+          - OPTIONS
+        AllowHeaders:
+          - Content-Type
+          - Authorization
+          - X-Demo-Role
+          - X-Demo-User
+          - X-Demo-Facility
+        MaxAge: 600
+
+  # ==========================================
+  # BACKEND LAMBDA FUNCTION (FastAPI / Mangum)
+  # ==========================================
+  ApiFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: ../backend
+      Handler: app.main.handler
+      Policies:
+        - DynamoDBCrudPolicy:
+            TableName: !Ref FacilitiesTable
+        - DynamoDBCrudPolicy:
+            TableName: !Ref ServicesTable
+        - DynamoDBCrudPolicy:
+            TableName: !Ref AvailabilityReportsTable
+        - DynamoDBCrudPolicy:
+            TableName: !Ref JourneyPlansTable
+        - DynamoDBCrudPolicy:
+            TableName: !Ref ReferralRelaysTable
+        - DynamoDBCrudPolicy:
+            TableName: !Ref SearchEventsTable
+        - S3CrudPolicy:
+            BucketName: !Ref ReferralDocsBucket
+        - Statement:
+            - Sid: BedrockInvokePolicy
+              Effect: Allow
+              Action:
+                - bedrock:InvokeModel
+                - bedrock:Converse
+              Resource: "*"
+      Events:
+        ProxyApi:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref HttpApi
+            Path: /{proxy+}
+            Method: ANY
+        RootApi:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref HttpApi
+            Path: /
+            Method: ANY
+
+  # ==========================================
+  # DYNAMODB TABLES (ON-DEMAND)
+  # ==========================================
+  FacilitiesTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !Sub "sehatroute-${Stage}-facilities"
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: facilityId
+          AttributeType: S
+      KeySchema:
+        - AttributeName: facilityId
+          KeyType: HASH
+
+  ServicesTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !Sub "sehatroute-${Stage}-services"
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: serviceId
+          AttributeType: S
+      KeySchema:
+        - AttributeName: serviceId
+          KeyType: HASH
+
+  AvailabilityReportsTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !Sub "sehatroute-${Stage}-reports"
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: facilityId
+          AttributeType: S
+        - AttributeName: reportId
+          AttributeType: S
+        - AttributeName: serviceId
+          AttributeType: S
+        - AttributeName: reportedAt
+          AttributeType: S
+      KeySchema:
+        - AttributeName: facilityId
+          KeyType: HASH
+        - AttributeName: reportId
+          KeyType: RANGE
+      GlobalSecondaryIndexes:
+        - IndexName: ServiceReportsIndex
+          KeySchema:
+            - AttributeName: serviceId
+              KeyType: HASH
+            - AttributeName: reportedAt
+              KeyType: RANGE
+          Projection:
+            ProjectionType: ALL
+
+  JourneyPlansTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !Sub "sehatroute-${Stage}-journeys"
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: userSub
+          AttributeType: S
+        - AttributeName: planId
+          AttributeType: S
+      KeySchema:
+        - AttributeName: userSub
+          KeyType: HASH
+        - AttributeName: planId
+          KeyType: RANGE
+
+  ReferralRelaysTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !Sub "sehatroute-${Stage}-referrals"
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: referralId
+          AttributeType: S
+      KeySchema:
+        - AttributeName: referralId
+          KeyType: HASH
+
+  SearchEventsTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !Sub "sehatroute-${Stage}-events"
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: eventDate
+          AttributeType: S
+        - AttributeName: eventId
+          AttributeType: S
+      KeySchema:
+        - AttributeName: eventDate
+          KeyType: HASH
+        - AttributeName: eventId
+          KeyType: RANGE
+
+  # ==========================================
+  # COGNITO USER POOL & GROUPS
+  # ==========================================
+  UserPool:
+    Type: AWS::Cognito::UserPool
+    Properties:
+      UserPoolName: !Sub "sehatroute-${Stage}-users"
+      AutoVerifiedAttributes:
+        - email
+      UsernameAttributes:
+        - email
+      Policies:
+        PasswordPolicy:
+          MinimumLength: 8
+          RequireLowercase: true
+          RequireNumbers: true
+          RequireSymbols: false
+          RequireUppercase: true
+
+  UserPoolClient:
+    Type: AWS::Cognito::UserPoolClient
+    Properties:
+      ClientName: !Sub "sehatroute-${Stage}-web-client"
+      UserPoolId: !Ref UserPool
+      GenerateSecret: false
+      ExplicitAuthFlows:
+        - ALLOW_USER_PASSWORD_AUTH
+        - ALLOW_REFRESH_TOKEN_AUTH
+        - ALLOW_USER_SRP_AUTH
+
+  PatientGroup:
+    Type: AWS::Cognito::UserPoolGroup
+    Properties:
+      GroupName: patient
+      Description: Patient role for search, journeys, and synthetic referrals
+      UserPoolId: !Ref UserPool
+
+  ProviderGroup:
+    Type: AWS::Cognito::UserPoolGroup
+    Properties:
+      GroupName: provider
+      Description: Healthcare Provider role for availability updates
+      UserPoolId: !Ref UserPool
+
+  AdminGroup:
+    Type: AWS::Cognito::UserPoolGroup
+    Properties:
+      GroupName: admin
+      Description: Administrator role for data quality & demand gap analytics
+      UserPoolId: !Ref UserPool
+
+  # ==========================================
+  # S3 PRIVATE BUCKET (Referral Docs)
+  # ==========================================
+  ReferralDocsBucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      BucketName: !Sub "sehatroute-${Stage}-referrals-${AWS::AccountId}"
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault:
+              SSEAlgorithm: AES256
+
+Outputs:
+  ApiUrl:
+    Description: HTTP API Gateway endpoint URL
+    Value: !Sub "https://${HttpApi}.execute-api.${AWS::Region}.amazonaws.com/${Stage}"
+    Export:
+      Name: !Sub "sehatroute-${Stage}-ApiUrl"
+
+  CognitoUserPoolId:
+    Description: Cognito User Pool ID
+    Value: !Ref UserPool
+
+  CognitoClientId:
+    Description: Cognito User Pool App Client ID
+    Value: !Ref UserPoolClient
+
+  FacilitiesTableName:
+    Description: DynamoDB Facilities Table Name
+    Value: !Ref FacilitiesTable
