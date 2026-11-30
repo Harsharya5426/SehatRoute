@@ -1,7 +1,7 @@
 # 01 — Product Requirements Document (PRD)
 ## SehatRoute: Healthcare access, before the journey
 
-**Version:** 1.0 | **Status:** MVP build specification | **Target:** 48-hour solo hackathon build
+**Version:** 1.0 | **Status:** MVP build specification | **Target:** 48-hour solo hackathon build .
 
 ## 1. Product summary
 SehatRoute is an AI-assisted healthcare service discovery and journey coordination platform. It helps a patient check service availability signals before travelling, understand how reliable and recent those signals are, compare alternatives and organize next steps.
