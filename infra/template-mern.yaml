@@ -1,0 +1,138 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: >
+  SehatRoute MERN Stack - AWS Serverless Deployment Template
+  Runs Express Node.js backend on AWS Lambda using AWS Lambda Web Adapter,
+  with API Gateway HTTP API and Amazon Bedrock integration.
+
+Parameters:
+  Stage:
+    Type: String
+    Default: prod
+    Description: Deployment stage name (dev, staging, prod)
+
+  MongoDbUri:
+    Type: String
+    NoEcho: true
+    Description: MongoDB Atlas Connection String (e.g. mongodb+srv://user:pass@cluster.mongodb.net/sehatroute)
+
+  JwtSecret:
+    Type: String
+    NoEcho: true
+    Default: sehatroute-jwt-production-secret-change-me
+    Description: Secret key for signing JWT tokens
+
+  BedrockEnabled:
+    Type: String
+    Default: "true"
+    AllowedValues: ["true", "false"]
+    Description: Enable Amazon Bedrock Nova Lite LLM inference
+
+  BedrockModelId:
+    Type: String
+    Default: "apac.amazon.nova-lite-v1:0"
+    Description: Amazon Bedrock Model or Inference Profile ID
+
+Globals:
+  Function:
+    Timeout: 30
+    MemorySize: 1024
+    Runtime: nodejs20.x
+
+Resources:
+  # ==========================================
+  # API GATEWAY HTTP API
+  # ==========================================
+  HttpApi:
+    Type: AWS::Serverless::HttpApi
+    Properties:
+      StageName: !Ref Stage
+      CorsConfiguration:
+        AllowOrigins:
+          - "*"
+        AllowHeaders:
+          - Authorization
+          - Content-Type
+          - X-Amz-Date
+          - X-Api-Key
+        AllowMethods:
+          - GET
+          - POST
+          - PUT
+          - DELETE
+          - OPTIONS
+        MaxAge: 600
+
+  # ==========================================
+  # BACKEND EXPRESS LAMBDA FUNCTION
+  # ==========================================
+  BackendFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: ../backend/
+      Handler: run.sh
+      PackageType: Zip
+      Layers:
+        # AWS Lambda Web Adapter Layer for x86_64 in ap-south-1 (Mumbai)
+        # Allows unmodified Node.js Express server to handle API Gateway requests
+        - !Sub "arn:aws:lambda:${AWS::Region}:753240598075:layer:LambdaAdapterLayerX86:24"
+      Environment:
+        Variables:
+          AWS_LAMBDA_EXEC_WRAPPER: /opt/bootstrap
+          AWS_LWA_PORT: "8000"
+          AWS_LWA_READINESS_CHECK_PATH: /health
+          PORT: "8000"
+          NODE_ENV: production
+          MONGODB_URI: !Ref MongoDbUri
+          JWT_SECRET: !Ref JwtSecret
+          BEDROCK_ENABLED: !Ref BedrockEnabled
+          BEDROCK_MODEL_ID: !Ref BedrockModelId
+          BEDROCK_REGION: !Ref AWS::Region
+      Policies:
+        - Statement:
+            - Sid: BedrockInvokePolicy
+              Effect: Allow
+              Action:
+                - bedrock:InvokeModel
+              Resource:
+                - !Sub "arn:aws:bedrock:${AWS::Region}::foundation-model/*"
+                - !Sub "arn:aws:bedrock:${AWS::Region}:${AWS::AccountId}:inference-profile/*"
+      Events:
+        ProxyApi:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref HttpApi
+            Path: /{proxy+}
+            Method: ANY
+        RootApi:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref HttpApi
+            Path: /
+            Method: ANY
+
+  # ==========================================
+  # S3 ATTACHMENT BUCKET
+  # ==========================================
+  ReferralDocsBucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      BucketName: !Sub "sehatroute-docs-${AWS::AccountId}-${Stage}"
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault:
+              SSEAlgorithm: AES256
+
+Outputs:
+  ApiUrl:
+    Description: HTTP API Gateway endpoint URL for SehatRoute Backend
+    Value: !Sub "https://${HttpApi}.execute-api.${AWS::Region}.amazonaws.com/${Stage}"
+
+  S3BucketName:
+    Description: S3 Documents Bucket
+    Value: !Ref ReferralDocsBucket

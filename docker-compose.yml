@@ -1,0 +1,48 @@
+version: '3.8'
+
+services:
+  mongodb:
+    image: mongo:7.0
+    container_name: sehatroute-mongodb
+    restart: always
+    environment:
+      MONGO_INITDB_DATABASE: sehatroute
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongo_data:/data/db
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: sehatroute-backend
+    restart: always
+    ports:
+      - "8000:8000"
+    environment:
+      - PORT=8000
+      - MONGODB_URI=mongodb://mongodb:27017/sehatroute
+      - CORS_ORIGINS=*
+      - BEDROCK_ENABLED=false
+      - BEDROCK_REGION=ap-south-1
+      - BEDROCK_MODEL_ID=apac.amazon.nova-lite-v1:0
+      - JWT_SECRET=sehatroute-aws-prod-jwt-secret-key-32chars
+    depends_on:
+      - mongodb
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      args:
+        - VITE_API_BASE_URL=http://localhost:8000/api/v1
+    container_name: sehatroute-frontend
+    restart: always
+    ports:
+      - "80:80"
+    depends_on:
+      - backend
+
+volumes:
+  mongo_data:
